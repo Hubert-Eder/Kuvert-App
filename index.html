@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5ed7">
+<title>Kuvert App</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root {
+  --bg:#f3f5f7; --card:#fff; --text:#1f2937; --muted:#6b7280; --accent:#0b5ed7;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; min-height:100%; }
+body {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:var(--bg); color:var(--text);
+}
+.app { width:100%; max-width:1180px; margin:0 auto; padding:clamp(10px,2.5vw,20px); }
+h1 { margin:2px 0 14px; font-size:clamp(23px,4vw,30px); }
+.grid {
+  display:grid;
+  grid-template-columns:minmax(280px,360px) minmax(0,1fr);
+  gap:18px;
+  align-items:start;
+}
+.panel,.preview-wrap {
+  background:var(--card); border-radius:16px; padding:16px;
+  box-shadow:0 6px 24px rgba(0,0,0,.08);
+}
+label { display:block; font-weight:600; margin:12px 0 6px; }
+input,select {
+  width:100%; min-width:0; padding:12px; border:1px solid #cfd4da;
+  border-radius:10px; font-size:16px; background:white;
+}
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+button {
+  border:0; border-radius:10px; padding:13px 14px; font-size:16px;
+  font-weight:700; cursor:pointer;
+}
+.primary { background:var(--accent); color:white; }
+.secondary { background:#e9ecef; color:#111827; }
+
+.recent-wrap {
+  margin-top:12px;
+}
+.recent-title {
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.recent-buses {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.recent-buses button {
+  padding:8px 10px;
+  font-size:14px;
+  font-weight:600;
+  background:#eef2f7;
+  color:#1f2937;
+}
+
+.hint { font-size:13px; color:var(--muted); margin-top:12px; line-height:1.4; }
+.preview-title { font-weight:700; margin-bottom:10px; }
+.envelope-stage {
+  width:100%;
+  overflow:hidden;
+  padding:10px;
+  background:#e9ecef;
+  border-radius:12px;
+}
+.envelope-scaler {
+  width:100%;
+  height:auto;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+}
+.envelope {
+  width:210mm;
+  height:148mm;
+  flex:0 0 auto;
+  background:#fff;
+  position:relative;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+  transform-origin:top center;
+}
+.content {
+  position:absolute;
+  top:60mm;
+  left:28mm;
+  right:15mm;
+  text-align:left;
+}
+.trip {
+  font-size:28pt;
+  font-weight:700;
+  line-height:1.15;
+  white-space:pre-wrap;
+}
+.info {
+  margin-top:9mm;
+}
+.date {
+  font-size:18pt;
+}
+.bus {
+  margin-top:9mm;
+  font-size:18pt;
+  font-weight:400;
+  white-space:nowrap;
+}
+.driver {
+  margin-top:9mm;
+  font-size:18pt;
+}
+
+@media (max-width:820px) {
+  .grid { grid-template-columns:1fr; }
+  .panel,.preview-wrap { padding:13px; border-radius:13px; }
+}
+@media (orientation:landscape) and (max-height:650px) {
+  .app { max-width:none; }
+  .grid { grid-template-columns:minmax(260px,34vw) minmax(0,1fr); }
+  h1 { font-size:22px; margin-bottom:8px; }
+  label { margin-top:8px; }
+  input,select { padding:9px 10px; }
+}
+@media print {
+  @page {
+    size: A5 landscape;
+    margin: 0;
+  }
+  html,body {
+    width:210mm;
+    height:148mm;
+    background:white;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  body { margin:0; }
+  .app > h1,.panel,.preview-title,.hint { display:none !important; }
+  .app,.grid,.preview-wrap,.envelope-stage,.envelope-scaler {
+    display:block !important;
+    width:210mm !important;
+    height:148mm !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:white !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+  }
+  .envelope {
+    width:210mm !important;
+    height:148mm !important;
+    margin:0 !important;
+    transform:none !important;
+    box-shadow:none !important;
+  }
+  .content { top:60mm !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Kuvert App</h1>
+  <div class="grid">
+    <section class="panel">
+      <label for="trip">Reise</label>
+      <input id="trip" value="">
+
+      <label for="date">Zeitraum</label>
+      <input id="date" value="">
+
+      <label for="vehicleMode">Fahrzeug</label>
+      <select id="vehicleMode">
+        <option value="list">Aus Liste auswählen</option>
+        <option value="manual">Manuell eingeben</option>
+      </select>
+
+      <div id="vehicleListArea">
+        <label for="busSearch">Busnummer suchen</label>
+        <input id="busSearch" inputmode="numeric" placeholder="z. B. 18">
+
+        <label for="bus">Fahrzeugliste</label>
+        <select id="bus"></select>
+
+        <div id="recentWrap" class="recent-wrap">
+          <div class="recent-title">Zuletzt verwendet</div>
+          <div id="recentBuses" class="recent-buses"></div>
+        </div>
+      </div>
+
+      <div id="vehicleManualArea" hidden>
+        <label for="manualBusNumber">Busnummer</label>
+        <input id="manualBusNumber" inputmode="numeric" placeholder="z. B. 999">
+
+        <label for="manualPlate">Kennzeichen</label>
+        <input id="manualPlate" autocapitalize="characters" placeholder="z. B. AG 123456">
+      </div>
+
+      <label for="driver">Chauffeur</label>
+      <input id="driver" value="">
+
+      <div class="actions">
+        <button class="secondary" id="clear" type="button">Leeren</button>
+        <button class="primary" id="print" type="button">A5 quer drucken / PDF</button>
+      </div>
+
+    </section>
+
+    <section class="preview-wrap">
+      <div class="preview-title">Vorschau DIN A5 quer</div>
+      <div class="envelope-stage" id="stage">
+        <div class="envelope-scaler" id="scaler">
+          <div class="envelope" id="envelope">
+            <div class="content">
+              <div class="trip" id="pTrip"></div>
+              <div class="info">
+                <div class="date" id="pDate"></div>
+                <div class="bus"><strong id="pBusNumber"></strong><span id="pBusPlate"></span></div>
+              </div>
+              <div class="driver" id="pDriver"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const vehicles = [{"number": "1", "plate": "AG 15242"}, {"number": "2", "plate": "AG 552980"}, {"number": "3", "plate": "AG 17547"}, {"number": "4", "plate": "AG 161420"}, {"number": "5", "plate": "AG 17176"}, {"number": "6", "plate": "AG 15645"}, {"number": "7", "plate": "AG 13733"}, {"number": "8", "plate": "AG 552983"}, {"number": "9", "plate": "AG 15146"}, {"number": "10", "plate": "AG 6420"}, {"number": "11", "plate": "AG 101247"}, {"number": "12", "plate": "AG 196673"}, {"number": "13", "plate": "AG 25853"}, {"number": "14", "plate": "AG 15251"}, {"number": "15", "plate": "AG 8710"}, {"number": "16", "plate": "AG 7479"}, {"number": "17", "plate": "AG 552974"}, {"number": "18", "plate": "AG 7494"}, {"number": "19", "plate": "AG 7969"}, {"number": "20", "plate": "AG 19024"}, {"number": "21", "plate": "AG 17961"}, {"number": "22", "plate": "AG 6825"}, {"number": "23", "plate": "AG 6425"}, {"number": "24", "plate": "AG 197164"}, {"number": "25", "plate": "AG 197416"}, {"number": "26", "plate": "AG 205229"}, {"number": "27", "plate": "AG 196723"}, {"number": "28", "plate": "AG 26399"}, {"number": "29", "plate": "AG 8495"}, {"number": "30", "plate": "AG 23509"}, {"number": "31", "plate": "AG 17847"}, {"number": "32", "plate": "AG 16950"}, {"number": "33", "plate": "AG 517125"}, {"number": "36", "plate": "AG 15413"}, {"number": "37", "plate": "AG 521574"}, {"number": "38", "plate": "AG 377148"}, {"number": "39", "plate": "AG 377154"}, {"number": "40", "plate": "AG 385905"}, {"number": "41", "plate": "AG 490388"}, {"number": "42", "plate": "AG 385900"}, {"number": "43", "plate": "AG 361014"}, {"number": "44", "plate": "AG 197139"}, {"number": "45", "plate": "AG 7123"}, {"number": "46", "plate": "AG 14155"}, {"number": "47", "plate": "AG 14215"}, {"number": "48", "plate": "AG 25710"}, {"number": "49", "plate": "AG 25849"}, {"number": "50", "plate": "AG 521575"}, {"number": "51", "plate": "AG 6865"}, {"number": "52", "plate": "AG 204167"}, {"number": "53", "plate": "AG 468466"}, {"number": "54", "plate": "AG 365102"}, {"number": "55", "plate": "AG 203579"}, {"number": "56", "plate": "AG 332834"}, {"number": "57", "plate": "AG 14835"}, {"number": "58", "plate": "AG 204044"}, {"number": "59", "plate": "AG 204059"}, {"number": "60", "plate": "AG 14016"}, {"number": "61", "plate": "AG 8813"}, {"number": "62", "plate": "AG 300454"}, {"number": "63", "plate": "AG 521584"}, {"number": "64", "plate": "AG 521579"}, {"number": "65", "plate": "AG 377212"}, {"number": "66", "plate": "AG 377236"}, {"number": "70", "plate": "AG 361000"}, {"number": "71", "plate": "AG 19075"}, {"number": "72", "plate": "BE 826515"}, {"number": "73", "plate": "AG 16826"}, {"number": "74", "plate": "AG 203746"}, {"number": "75", "plate": "AG 203971"}, {"number": "76", "plate": "AG 521581"}, {"number": "77", "plate": "AG 6422"}, {"number": "80", "plate": "TW 9001"}, {"number": "81", "plate": "TW 9002"}, {"number": "82", "plate": "TW 9003"}, {"number": "83", "plate": "TW 9010"}, {"number": "84", "plate": "TW 9011"}, {"number": "85", "plate": "TW 9007"}, {"number": "86", "plate": "TW 9004"}, {"number": "87", "plate": "TW 9005"}, {"number": "88", "plate": "TW 9006"}, {"number": "89", "plate": "AG 377239"}, {"number": "100", "plate": "AG 7976"}, {"number": "403", "plate": "AG 377155"}, {"number": "405", "plate": "AG 377173"}, {"number": "421", "plate": "AG 377183"}, {"number": "429", "plate": "AG 377196"}, {"number": "431", "plate": "AG 377210"}];
+const $ = id => document.getElementById(id);
+
+const busSelect = $("bus");
+const vehicleMode = $("vehicleMode");
+const vehicleListArea = $("vehicleListArea");
+const vehicleManualArea = $("vehicleManualArea");
+const busSearch = $("busSearch");
+const manualBusNumber = $("manualBusNumber");
+const manualPlate = $("manualPlate");
+const recentBuses = $("recentBuses");
+
+const emptyOption = document.createElement("option");
+emptyOption.value = "";
+emptyOption.textContent = "Bitte Bus auswählen";
+busSelect.appendChild(emptyOption);
+
+vehicles.forEach(v => {
+  const option = document.createElement("option");
+  option.value = v.number;
+  option.textContent = `Bus ${v.number} – ${v.plate}`;
+  busSelect.appendChild(option);
+});
+busSelect.value = "";
+
+let recent = [];
+try {
+  recent = JSON.parse(localStorage.getItem("recentBuses") || "[]");
+  if (!Array.isArray(recent)) recent = [];
+} catch (e) {
+  recent = [];
+}
+// Alte, bereits gespeicherte Listen sofort auf zwei eindeutige Busse begrenzen.
+recent = [...new Set(recent.map(String))].filter(number => vehicles.some(v => v.number === number)).slice(0, 2);
+localStorage.setItem("recentBuses", JSON.stringify(recent));
+
+function selectedVehicle() {
+  if (vehicleMode.value === "manual") {
+    return {
+      number: manualBusNumber.value.trim(),
+      plate: manualPlate.value.trim().toUpperCase()
+    };
+  }
+  return vehicles.find(v => v.number === busSelect.value) || { number: "", plate: "" };
+}
+
+function rememberVehicle(number) {
+  if (!number) return;
+  recent = [number, ...recent.filter(n => n !== number)].slice(0, 2);
+  localStorage.setItem("recentBuses", JSON.stringify(recent));
+  renderRecent();
+}
+
+function renderRecent() {
+  recentBuses.innerHTML = "";
+  // Auch bei alten Daten niemals mehr als zwei Schaltflächen anzeigen.
+  recent = [...new Set(recent.map(String))].slice(0, 2);
+  localStorage.setItem("recentBuses", JSON.stringify(recent));
+  const available = recent
+    .slice(0, 2)
+    .map(number => vehicles.find(v => v.number === number))
+    .filter(Boolean);
+
+  $("recentWrap").hidden = available.length === 0;
+
+  available.forEach(v => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `Bus ${v.number}`;
+    button.addEventListener("click", () => {
+      vehicleMode.value = "list";
+      toggleVehicleMode();
+      busSelect.value = v.number;
+      busSearch.value = v.number;
+      updatePreview();
+    });
+    recentBuses.appendChild(button);
+  });
+}
+
+function toggleVehicleMode() {
+  const manual = vehicleMode.value === "manual";
+  vehicleListArea.hidden = manual;
+  vehicleManualArea.hidden = !manual;
+  updatePreview();
+}
+
+function applySearch() {
+  const query = busSearch.value.trim();
+  if (!query) return;
+  const found = vehicles.find(v => v.number === query);
+  if (found) {
+    busSelect.value = found.number;
+    updatePreview();
+  }
+}
+
+function updateManualPlateSuggestion() {
+  const number = manualBusNumber.value.trim();
+  const found = vehicles.find(v => v.number === number);
+  if (found && !manualPlate.dataset.userEdited) {
+    manualPlate.value = found.plate;
+  } else if (!found && !manualPlate.dataset.userEdited) {
+    manualPlate.value = "";
+  }
+  updatePreview();
+}
+
+function fitPreview() {
+  const stage = $("stage");
+  const envelope = $("envelope");
+  const scaler = $("scaler");
+  if (!stage || !envelope || !scaler) return;
+
+  envelope.style.transform = "none";
+  const availableWidth = Math.max(0, stage.clientWidth - 20);
+  const naturalWidth = envelope.offsetWidth;
+  const naturalHeight = envelope.offsetHeight;
+  if (!availableWidth || !naturalWidth) return;
+
+  const scale = Math.min(1, availableWidth / naturalWidth);
+  envelope.style.transform = `scale(${scale})`;
+  scaler.style.height = `${naturalHeight * scale}px`;
+}
+
+function updatePreview() {
+  const v = selectedVehicle();
+  $("pTrip").textContent = $("trip").value;
+  $("pDate").textContent = $("date").value;
+  $("pBusNumber").textContent = v.number ? `Bus ${v.number}` : "Bus";
+  $("pBusPlate").textContent = v.plate ? ` – ${v.plate}` : "";
+  $("pDriver").textContent = $("driver").value;
+  fitPreview();
+}
+
+["trip","date"].forEach(id => {
+  $(id).addEventListener("input", updatePreview);
+  $(id).addEventListener("change", updatePreview);
+});
+
+$("driver").addEventListener("input", () => {
+  localStorage.setItem("chauffeurName", $("driver").value);
+  updatePreview();
+});
+$("driver").addEventListener("change", updatePreview);
+
+vehicleMode.addEventListener("change", toggleVehicleMode);
+
+busSelect.addEventListener("change", () => {
+  busSearch.value = busSelect.value;
+  rememberVehicle(busSelect.value);
+  updatePreview();
+});
+
+busSearch.addEventListener("input", applySearch);
+busSearch.addEventListener("change", applySearch);
+
+manualBusNumber.addEventListener("input", () => {
+  manualPlate.dataset.userEdited = "";
+  updateManualPlateSuggestion();
+});
+
+manualPlate.addEventListener("input", () => {
+  manualPlate.dataset.userEdited = "1";
+  manualPlate.value = manualPlate.value.toUpperCase();
+  updatePreview();
+});
+
+$("print").addEventListener("click", () => {
+  const v = selectedVehicle();
+  if (vehicleMode.value === "list" && v.number) rememberVehicle(v.number);
+  updatePreview();
+  document.documentElement.classList.add("printing");
+  requestAnimationFrame(() => {
+    setTimeout(() => window.print(), 120);
+  });
+});
+
+$("clear").addEventListener("click", () => {
+  $("trip").value = "";
+  $("date").value = "";
+  // Chauffeurname bleibt erhalten.
+  vehicleMode.value = "list";
+  busSelect.value = "";
+  busSearch.value = "";
+  manualBusNumber.value = "";
+  manualPlate.value = "";
+  manualPlate.dataset.userEdited = "";
+  toggleVehicleMode();
+});
+
+window.addEventListener("afterprint", () => {
+  document.documentElement.classList.remove("printing");
+  fitPreview();
+});
+
+window.addEventListener("resize", fitPreview);
+window.addEventListener("orientationchange", () => setTimeout(fitPreview, 250));
+
+if ("ResizeObserver" in window) {
+  new ResizeObserver(fitPreview).observe($("stage"));
+}
+
+// Jeder neue Start beginnt leer. Nur der Chauffeurname wird übernommen.
+$("trip").value = "";
+$("date").value = "";
+$("driver").value = localStorage.getItem("chauffeurName") || "Hubert Eder";
+vehicleMode.value = "list";
+busSelect.value = "";
+busSearch.value = "";
+manualBusNumber.value = "";
+manualPlate.value = "";
+
+renderRecent();
+toggleVehicleMode();
+updatePreview();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js?v=14").catch(() => {});
+}
+</script>
+</body>
+</html>
