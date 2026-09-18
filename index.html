@@ -161,7 +161,7 @@ button {
     transform:none !important;
     box-shadow:none !important;
   }
-  .content { top:60mm !important; }
+  .content { top:50mm !important; }
 }
 </style>
 </head>
@@ -407,9 +407,7 @@ $("print").addEventListener("click", () => {
   if (vehicleMode.value === "list" && v.number) rememberVehicle(v.number);
   updatePreview();
   document.documentElement.classList.add("printing");
-  requestAnimationFrame(() => {
-    setTimeout(() => window.print(), 120);
-  });
+  window.print();
 });
 
 $("clear").addEventListener("click", () => {
@@ -452,7 +450,7 @@ toggleVehicleMode();
 updatePreview();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js?v=14").catch(() => {});
+  navigator.serviceWorker.register("sw.js?v=18").catch(() => {});
 }
 </script>
 </body>

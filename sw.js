@@ -1,4 +1,4 @@
-const CACHE = 'kuvert-app-v14';
+const CACHE = 'kuvert-app-v18';
 const FILES = [
   './',
   './index.html',
